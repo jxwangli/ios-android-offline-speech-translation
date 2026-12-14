@@ -10,9 +10,9 @@ struct TranscriptionHistoryView: View {
         List {
             if records.isEmpty {
                 ContentUnavailableView(
-                    "No Transcriptions Yet",
+                    L("No Transcriptions Yet"),
                     systemImage: "doc.text",
-                    description: Text("Your saved transcriptions will appear here.")
+                    description: Text(L("Your saved transcriptions will appear here."))
                 )
                 .accessibilityIdentifier("history_empty_state")
             } else {
@@ -33,7 +33,7 @@ struct TranscriptionHistoryView: View {
             }
         }
         .accessibilityIdentifier("history_list")
-        .navigationTitle("History")
+        .navigationTitle(L("History"))
         .navigationDestination(for: TranscriptionRecord.self) { record in
             TranscriptionDetailView(record: record)
         }
