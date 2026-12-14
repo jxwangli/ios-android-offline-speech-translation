@@ -9,7 +9,7 @@ permissions:
 jobs:
   build-unsigned-ipa:
     name: 编译真机未签名 IPA
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - name: 检出代码
