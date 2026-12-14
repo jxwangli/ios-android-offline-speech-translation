@@ -53,7 +53,7 @@ struct TranscriptionView: View {
                                 Divider()
                                     .padding(.vertical, 8)
 
-                                Text("Translation (\(whisperService.translationTargetLanguageCode))")
+                                Text(String(format: L("Translation (%@)"), whisperService.translationTargetLanguageCode))
                                     .font(.caption)
                                     .foregroundStyle(.tertiary)
 
@@ -72,7 +72,7 @@ struct TranscriptionView: View {
                                 }
 
                                 if !translationWarning.isEmpty {
-                                    Text("Warning: \(translationWarning)")
+                                    Text(String(format: L("Warning: %@"), translationWarning))
                                         .font(.caption)
                                         .foregroundStyle(.orange)
                                         .padding(.top, 4)
@@ -81,14 +81,14 @@ struct TranscriptionView: View {
                                 && vm.isRecording
                                 && (!confirmedText.isEmpty || !hypothesisText.isEmpty)
                             {
-                                Text("Translating...")
+                                Text(L("Translating..."))
                                     .font(.caption)
                                     .foregroundStyle(.tertiary)
                             } else if vm.translationEnabled
                                 && !translationWarning.isEmpty
                                 && (!confirmedText.isEmpty || !hypothesisText.isEmpty)
                             {
-                                Text("Warning: \(translationWarning)")
+                                Text(String(format: L("Warning: %@"), translationWarning))
                                     .font(.caption)
                                     .foregroundStyle(.orange)
                             }
@@ -109,7 +109,7 @@ struct TranscriptionView: View {
                             if vm.isRecording && confirmedText.isEmpty
                                 && hypothesisText.isEmpty
                             {
-                                Text("Listening...")
+                                Text(L("Listening..."))
                                     .font(.body)
                                     .foregroundStyle(.tertiary)
                                     .accessibilityIdentifier("listening_text")
@@ -225,9 +225,9 @@ struct TranscriptionView: View {
             // Audio capture mode picker
             if viewModel != nil {
                 @Bindable var service = whisperService
-                Picker("Audio Source", selection: $service.audioCaptureMode) {
-                    Text("Voice").tag(AudioCaptureMode.microphone)
-                    Text("System").tag(AudioCaptureMode.systemBroadcast)
+                Picker(L("Audio Source"), selection: $service.audioCaptureMode) {
+                    Text(L("Voice")).tag(AudioCaptureMode.microphone)
+                    Text(L("System")).tag(AudioCaptureMode.systemBroadcast)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
@@ -297,7 +297,7 @@ struct TranscriptionView: View {
             AppVersionLabel()
                 .padding(.bottom, 4)
         }
-        .navigationTitle("Transcribe")
+        .navigationTitle(L("Transcribe"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showSettings) {
             ModelSettingsSheet(
@@ -310,13 +310,13 @@ struct TranscriptionView: View {
                 }
             )
         }
-        .alert("Saved", isPresented: $showSaveConfirmation) {
-            Button("OK", role: .cancel) {}
+        .alert(L("Saved"), isPresented: $showSaveConfirmation) {
+            Button(L("OK"), role: .cancel) {}
         } message: {
-            Text("Transcription saved to history.")
+            Text(L("Transcription saved to history."))
         }
         .alert(
-            "Error",
+            L("Error"),
             isPresented: .init(
                 get: { viewModel?.showError ?? false },
                 set: { newValue in
@@ -326,10 +326,10 @@ struct TranscriptionView: View {
             )
         ) {
             if viewModel?.showPermissionDenied == true {
-                Button("Open Settings") { viewModel?.openSettings() }
-                Button("Cancel", role: .cancel) {}
+                Button(L("Open Settings")) { viewModel?.openSettings() }
+                Button(L("Cancel"), role: .cancel) {}
             } else {
-                Button("OK", role: .cancel) {}
+                Button(L("OK"), role: .cancel) {}
             }
         } message: {
             Text(viewModel?.errorMessage ?? "")
@@ -398,11 +398,11 @@ struct TranscriptionView: View {
             Image(systemName: "mic.slash.fill")
                 .font(.system(size: 40))
                 .foregroundStyle(.red)
-            Text("Microphone access is required to transcribe speech.")
+            Text(L("Microphone access is required to transcribe speech."))
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button("Open Settings") {
+            Button(L("Open Settings")) {
                 vm.openSettings()
             }
             .buttonStyle(.borderedProminent)
@@ -411,13 +411,13 @@ struct TranscriptionView: View {
     }
 
     private var placeholderText: String {
-        "Tap the microphone button to start transcribing."
+        L("Tap the microphone button to start transcribing.")
     }
 
     private var interruptedBanner: some View {
         HStack {
             Image(systemName: "phone.fill")
-            Text("Recording interrupted. Tap stop to finish.")
+            Text(L("Recording interrupted. Tap stop to finish."))
         }
         .font(.callout)
         .foregroundStyle(.orange)
@@ -433,6 +433,7 @@ struct TranscriptionView: View {
 struct ModelSettingsSheet: View {
     @Environment(WhisperService.self) private var whisperService
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(Localization.languageKey) private var language = AppLanguage.system.rawValue
 
     let fullText: String
     let onCopyText: () -> Void
@@ -441,11 +442,19 @@ struct ModelSettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Actions") {
+                Section(L("Language")) {
+                    Picker(L("Language"), selection: $language) {
+                        ForEach(AppLanguage.allCases) { lang in
+                            Text(lang.displayName).tag(lang.rawValue)
+                        }
+                    }
+                }
+
+                Section(L("Actions")) {
                     Button {
                         onCopyText()
                     } label: {
-                        Label("Copy Text", systemImage: "doc.on.doc")
+                        Label(L("Copy Text"), systemImage: "doc.on.doc")
                     }
                     .accessibilityIdentifier("settings_copy_text")
                     .disabled(fullText.isEmpty)
@@ -453,13 +462,13 @@ struct ModelSettingsSheet: View {
                     Button(role: .destructive) {
                         onClearTranscription()
                     } label: {
-                        Label("Clear Transcription", systemImage: "trash")
+                        Label(L("Clear Transcription"), systemImage: "trash")
                     }
                     .accessibilityIdentifier("settings_clear_transcription")
                     .disabled(fullText.isEmpty)
                 }
 
-                Section("Current Model") {
+                Section(L("Current Model")) {
                     HStack {
                         Text(whisperService.selectedModel.displayName)
                             .accessibilityIdentifier("settings_current_model")
@@ -467,16 +476,16 @@ struct ModelSettingsSheet: View {
                         Text(whisperService.selectedModel.parameterCount)
                             .foregroundStyle(.secondary)
                     }
-                    Text("Inference: \(whisperService.selectedModel.inferenceMethodLabel)")
+                    Text(String(format: L("Inference: %@"), whisperService.selectedModel.inferenceMethodLabel))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
-                Section("Transcription Settings") {
+                Section(L("Transcription Settings")) {
                     @Bindable var service = whisperService
-                    Toggle("Voice Activity Detection", isOn: $service.useVAD)
+                    Toggle(L("Voice Activity Detection"), isOn: $service.useVAD)
                         .accessibilityIdentifier("vad_toggle")
-                    Toggle("Enable Timestamps", isOn: $service.enableTimestamps)
+                    Toggle(L("Enable Timestamps"), isOn: $service.enableTimestamps)
                         .accessibilityIdentifier("timestamps_toggle")
                 }
 
@@ -486,11 +495,11 @@ struct ModelSettingsSheet: View {
                         .listRowBackground(Color.clear)
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle(L("Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
+                    Button(L("Done")) { dismiss() }
                         .accessibilityIdentifier("settings_done_button")
                 }
             }
@@ -504,7 +513,7 @@ private struct TranslationLanguageOption: Identifiable {
 
     init(code: String, name: String) {
         self.id = code
-        self.displayName = "\(name) (\(code))"
+        self.displayName = "\(L(name)) (\(code))"
     }
 }
 
@@ -598,24 +607,24 @@ private struct HomeLanguageSpeechCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Language & Speech")
+            Text(L("Language & Speech"))
                 .font(.headline)
 
-            Toggle("Enable Translation", isOn: $translationEnabled)
+            Toggle(L("Enable Translation"), isOn: $translationEnabled)
                 .accessibilityIdentifier("translation_toggle")
-            Toggle("Speak Translated Audio", isOn: $speakTranslatedAudio)
+            Toggle(L("Speak Translated Audio"), isOn: $speakTranslatedAudio)
                 .disabled(!translationEnabled)
 
             HStack(alignment: .top, spacing: 8) {
                 LanguageMenuField(
-                    title: "Source",
+                    title: L("Source"),
                     selectedCode: $sourceLanguageCode,
                     enabled: translationEnabled
                 )
                 .frame(maxWidth: .infinity)
 
                 LanguageMenuField(
-                    title: "Target",
+                    title: L("Target"),
                     selectedCode: $targetLanguageCode,
                     enabled: translationEnabled
                 )
@@ -628,7 +637,7 @@ private struct HomeLanguageSpeechCard: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Speech rate: \(ttsRate, format: .number.precision(.fractionLength(2)))")
+                Text(String(format: L("Speech rate: %@"), "\(ttsRate, format: .number.precision(.fractionLength(2)))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Slider(value: $ttsRate, in: 0.25...2.0)
@@ -636,10 +645,10 @@ private struct HomeLanguageSpeechCard: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("TTS Text")
+                Text(L("TTS Text"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text(ttsText.isEmpty ? "No translated text yet." : ttsText)
+                Text(ttsText.isEmpty ? L("No translated text yet.") : ttsText)
                     .font(.caption)
                     .foregroundStyle(ttsText.isEmpty ? .tertiary : .primary)
                     .lineLimit(3)
@@ -648,7 +657,7 @@ private struct HomeLanguageSpeechCard: View {
             if let warning = translationWarning,
                !warning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             {
-                Text("Warning: \(warning)")
+                Text(String(format: L("Warning: %@"), warning))
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
@@ -667,7 +676,7 @@ private struct HomeLanguageSpeechCard: View {
             HStack(spacing: 6) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Checking translation availability...")
+                Text(L("Checking translation availability..."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -675,7 +684,7 @@ private struct HomeLanguageSpeechCard: View {
             HStack(spacing: 6) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Downloading translation models...")
+                Text(L("Downloading translation models..."))
                     .font(.caption)
                     .foregroundStyle(.blue)
             }
@@ -684,7 +693,7 @@ private struct HomeLanguageSpeechCard: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.green)
-                Text("Translation ready")
+                Text(L("Translation ready"))
                     .font(.caption)
                     .foregroundStyle(.green)
             }
@@ -693,7 +702,7 @@ private struct HomeLanguageSpeechCard: View {
                 Image(systemName: "xmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.red)
-                Text("Language pair not supported")
+                Text(L("Language pair not supported"))
                     .font(.caption)
                     .foregroundStyle(.red)
             }
@@ -702,7 +711,7 @@ private struct HomeLanguageSpeechCard: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
-                Text("Download failed: \(message)")
+                Text(String(format: L("Download failed: %@"), message))
                     .font(.caption)
                     .foregroundStyle(.orange)
                     .lineLimit(2)
