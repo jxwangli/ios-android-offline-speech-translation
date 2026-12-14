@@ -78,7 +78,7 @@ struct BroadcastStartButton: View {
             Button {
                 triggerBroadcast = true
             } label: {
-                Label("Start System Broadcast", systemImage: "record.circle")
+                Label(L("Start System Broadcast"), systemImage: "record.circle")
                     .font(.headline)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 20)
