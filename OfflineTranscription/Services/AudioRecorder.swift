@@ -36,14 +36,30 @@ final class AudioRecorder {
         guard granted else { throw AppError.microphonePermissionDenied }
 
         let session = AVAudioSession.sharedInstance()
-        let categoryOptions: AVAudioSession.CategoryOptions
-#if compiler(>=6.2)
-        categoryOptions = [.defaultToSpeaker, .allowBluetoothHFP]
-#else
-        categoryOptions = [.defaultToSpeaker, .allowBluetooth]
-#endif
-        try session.setCategory(.playAndRecord, mode: .default, options: categoryOptions)
-        try session.setActive(true)
+        // 稳健配置：仅用 defaultToSpeaker，不再强制 allowBluetoothHFP。
+        // HFP 会把输入路由到普通蓝牙耳机的 8kHz 通话通道，很多耳机起不来，
+        // 导致 kAUStartIO 失败 -> !rec (561145187 / cannotStartRecording)。
+        // 依次尝试多组 option，任一成功即用；全部失败才抛出。
+        let attempts: [AVAudioSession.CategoryOptions] = [
+            [.defaultToSpeaker],
+            [.defaultToSpeaker, .allowBluetooth],
+            []
+        ]
+        var configured = false
+        var lastError: Error?
+        for options in attempts {
+            do {
+                try session.setCategory(.playAndRecord, mode: .default, options: options)
+                try session.setActive(true)
+                configured = true
+                break
+            } catch {
+                lastError = error
+                try? session.setActive(false)
+                continue
+            }
+        }
+        guard configured else { throw lastError ?? AppError.audioSessionSetupFailed(underlying: NSError(domain: "AudioRecorder", code: -3)) }
 
         let engine = AVAudioEngine()
         let node = engine.inputNode
