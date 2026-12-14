@@ -26,6 +26,8 @@ struct RootView: View {
     @Environment(WhisperService.self) private var whisperService
     @Environment(\.modelContext) private var modelContext
 
+    @AppStorage(Localization.languageKey) private var language = AppLanguage.system.rawValue
+
     private static var autoTestModelId: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let idx = args.firstIndex(of: "--model-id"), idx + 1 < args.count else { return nil }
@@ -43,12 +45,12 @@ struct RootView: View {
                     Image(systemName: "waveform.circle.fill")
                         .font(.system(size: 72))
                         .foregroundStyle(.blue)
-                    Text("Offline Transcription")
+                    Text(L("Offline Transcription"))
                         .font(.largeTitle.bold())
 
                     if whisperService.modelState == .downloading {
                         ProgressView(value: whisperService.downloadProgress) {
-                            Text("Downloading model...")
+                            Text(L("Downloading model..."))
                                 .font(.subheadline)
                         }
                         .padding(.horizontal, 40)
@@ -56,9 +58,9 @@ struct RootView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else if whisperService.modelState == .loading {
-                        ProgressView("Loading model...")
+                        ProgressView(L("Loading model..."))
                     } else {
-                        ProgressView("Preparing...")
+                        ProgressView(L("Preparing..."))
                     }
 
                     if let error = whisperService.lastError {
@@ -74,6 +76,7 @@ struct RootView: View {
                 }
             }
         }
+        .id(language) // 语言切换时重建界面树，刷新所有文案
         .task {
             let resetState = ProcessInfo.processInfo.arguments.contains("--reset-state")
 
@@ -101,14 +104,14 @@ struct MainTabView: View {
                 TranscriptionView()
             }
             .tabItem {
-                Label("Transcribe", systemImage: "mic.fill")
+                Label(L("Transcribe"), systemImage: "mic.fill")
             }
 
             NavigationStack {
                 TranscriptionHistoryView()
             }
             .tabItem {
-                Label("History", systemImage: "clock.fill")
+                Label(L("History"), systemImage: "clock.fill")
             }
         }
         .accessibilityIdentifier("main_tab_view")
