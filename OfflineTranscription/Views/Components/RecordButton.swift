@@ -28,6 +28,6 @@ struct RecordButton: View {
         }
         .animation(.easeInOut(duration: 0.2), value: isRecording)
         .accessibilityIdentifier("record_button")
-        .accessibilityLabel(isRecording ? "Stop recording" : "Start recording")
+        .accessibilityLabel(isRecording ? L("Stop recording") : L("Start recording"))
     }
 }
