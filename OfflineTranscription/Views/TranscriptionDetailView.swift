@@ -35,7 +35,7 @@ struct TranscriptionDetailView: View {
             }
             .padding()
         }
-        .navigationTitle("Transcription")
+        .navigationTitle(L("Transcription"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -57,8 +57,8 @@ struct TranscriptionDetailView: View {
                 }
             }
         }
-        .alert("Export Failed", isPresented: $showExportError) {
-            Button("OK", role: .cancel) {}
+        .alert(L("Export Failed"), isPresented: $showExportError) {
+            Button(L("OK"), role: .cancel) {}
         }
     }
 
@@ -81,7 +81,7 @@ struct TranscriptionDetailView: View {
             .foregroundStyle(.secondary)
 
             HStack {
-                Text("Model: \(record.modelUsed)")
+                Text(String(format: L("Model: %@"), record.modelUsed))
                     .font(.caption)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
