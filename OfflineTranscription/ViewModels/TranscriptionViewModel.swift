@@ -152,7 +152,7 @@ final class TranscriptionViewModel {
         } catch {
             SessionFileManager.deleteSession(for: record.id)
             showError = true
-            errorMessage = "Failed to save: \(error.localizedDescription)"
+            errorMessage = String(format: L("Failed to save: %@"), error.localizedDescription)
             return false
         }
     }
