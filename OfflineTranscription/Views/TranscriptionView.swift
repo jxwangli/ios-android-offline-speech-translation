@@ -637,7 +637,7 @@ private struct HomeLanguageSpeechCard: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(String(format: L("Speech rate: %@"), "\(ttsRate, format: .number.precision(.fractionLength(2)))"))
+                Text(String(format: L("Speech rate: %@"), String(format: "%.2f", ttsRate)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Slider(value: $ttsRate, in: 0.25...2.0)
