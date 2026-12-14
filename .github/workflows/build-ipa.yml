@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build-unsigned-ipa:
-    name: 编译真机未签名 IPA
+    name: 编译真机未签名 IPA (Release)
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -28,41 +28,52 @@ jobs:
       - name: 生成 Xcode 工程
         run: xcodegen generate
 
-      - name: 编译真机 App（不签名）
+      - name: 编译真机 App（Release，不签名）
         run: |
           xcodebuild build \
             -project VoicePingIOSAndroidOfflineSpeechTranslation.xcodeproj \
             -scheme OfflineTranscription \
             -destination "generic/platform=iOS" \
-            -configuration Debug \
+            -configuration Release \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             ONLY_ACTIVE_ARCH=NO
 
-      - name: 打包未签名 IPA
+      - name: 打包未签名 IPA（完整版 + 去插件精简版）
         run: |
           set -euo pipefail
-          APP="$(find build/DerivedData -type d -name 'OfflineTranscription.app' | head -1)"
+          APP="$(find build/DerivedData -type d -name 'OfflineTranscription.app' -path '*Release-iphoneos*' | head -1)"
           echo "APP=$APP"
-          [ -n "$APP" ] || { echo "未找到 .app，编译失败" >&2; exit 1; }
-          mkdir -p build/ipa/Payload
+          [ -n "$APP" ] || { echo "未找到 Release .app，编译失败" >&2; exit 1; }
+
+          # 完整版
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
           cp -R "$APP" build/ipa/Payload/
           ( cd build/ipa && zip -q -r ../VoicePing-OfflineTranslate-unsigned.ipa Payload )
-          ls -lh build/VoicePing-OfflineTranslate-unsigned.ipa
-          shasum -a 256 build/VoicePing-OfflineTranslate-unsigned.ipa
+
+          # 精简版：去掉 BroadcastUploadExtension 插件和预览 dylib
+          rm -rf build/ipa-lite && mkdir -p build/ipa-lite/Payload
+          cp -R "$APP" build/ipa-lite/Payload/
+          APPDIR="build/ipa-lite/Payload/OfflineTranscription.app"
+          rm -rf "$APPDIR/PlugIns"
+          rm -f "$APPDIR/__preview.dylib" "$APPDIR/OfflineTranscription.debug.dylib"
+          ( cd build/ipa-lite && zip -q -r ../VoicePing-OfflineTranslate-lite-unsigned.ipa Payload )
+
+          ls -lh build/*unsigned.ipa
+          shasum -a 256 build/*unsigned.ipa
 
       - name: 上传 IPA 构件
         uses: actions/upload-artifact@v4
         with:
           name: ios-unsigned-ipa
-          path: build/VoicePing-OfflineTranslate-unsigned.ipa
+          path: build/*unsigned.ipa
           if-no-files-found: error
 
       - name: 发布 Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ios-unsigned-${{ github.sha }}
-          name: iOS 未签名 IPA ${{ github.sha }}
+          tag_name: ios-release-${{ github.sha }}
+          name: iOS 未签名 IPA (Release) ${{ github.sha }}
           prerelease: true
-          files: build/VoicePing-OfflineTranslate-unsigned.ipa
+          files: build/*unsigned.ipa
           fail_on_unmatched_files: true
